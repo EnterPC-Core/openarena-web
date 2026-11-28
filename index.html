@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OpenArena — Quake III в браузере</title>
+<meta name="description" content="Полная OpenArena (Quake III Arena) в браузере: карты, боты, все режимы. WebAssembly + WebGL2, без установки.">
+<style>
+  :root{
+    --bg:#07080b; --panel:#0e1015; --line:#1e222b; --txt:#e7ebf1; --dim:#8b93a1;
+    --acc:#ff5a2b; --acc2:#ffb347; --ok:#5ad18e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+  /* ---------- hero ---------- */
+  header{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+  header::before{content:"";position:absolute;inset:-40% -20% auto -20%;height:520px;
+    background:radial-gradient(60% 60% at 50% 0%,rgba(255,90,43,.28),transparent 70%);pointer-events:none}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:18px 0;position:relative}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.22em;font-size:13px}
+  .brand i{display:block;width:10px;height:10px;background:var(--acc);border-radius:2px;
+    box-shadow:0 0 18px var(--acc)}
+  .chip{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
+    border:1px solid var(--line);border-radius:99px;padding:5px 10px}
+  .hero{position:relative;padding:34px 0 46px}
+  h1{font-size:clamp(34px,9vw,64px);line-height:1.02;margin:0 0 14px;letter-spacing:-.02em;font-weight:850}
+  h1 span{background:linear-gradient(92deg,var(--acc),var(--acc2));-webkit-background-clip:text;
+    background-clip:text;color:transparent}
+  .lead{color:var(--dim);font-size:clamp(15px,4.2vw,19px);max-width:56ch;margin:0 0 26px}
+  .cta{display:inline-flex;align-items:center;gap:12px;background:linear-gradient(180deg,#ff6a3d,#e8410f);
+    color:#fff;border:0;border-radius:14px;padding:16px 26px;font-size:17px;font-weight:750;
+    letter-spacing:.02em;cursor:pointer;box-shadow:0 12px 30px rgba(255,74,32,.32);text-decoration:none}
+  .cta:active{transform:translateY(1px)}
+  .cta small{font-weight:500;opacity:.8;font-size:12px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .meta b{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#0b0d12}
+  /* ---------- sections ---------- */
+  section{padding:38px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:0 0 18px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .card{background:linear-gradient(180deg,#0f1218,#0b0d12);border:1px solid var(--line);
+    border-radius:14px;padding:16px 16px 15px}
+  .card h3{margin:0 0 6px;font-size:15px}
+  .card p{margin:0;color:var(--dim);font-size:13.5px}
+  .card i{display:inline-block;width:26px;height:26px;border-radius:8px;margin-bottom:10px;
+    background:radial-gradient(circle at 30% 30%,rgba(255,90,43,.9),rgba(255,90,43,.15))}
+  .keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  kbd{display:inline-block;min-width:26px;text-align:center;background:#141821;border:1px solid #262b36;
+    border-bottom-width:2px;border-radius:6px;padding:3px 7px;font:600 12px/1.4 ui-monospace,Menlo,monospace}
+  .note{color:var(--dim);font-size:13px;line-height:1.7}
+  .note b{color:var(--txt);font-weight:600}
+  footer{padding:26px 0 40px;color:#6b7280;font-size:12.5px}
+  footer a{color:#9aa4b2;text-decoration:none;border-bottom:1px dotted #3a4150}
+  /* ---------- player ---------- */
+  #player{position:fixed;inset:0;background:#000;z-index:100;display:none}
+  #player.on{display:block}
+  #player iframe{width:100%;height:100%;border:0;display:block}
+  #plTop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
+    align-items:center;padding:10px 12px;z-index:3;
+    background:linear-gradient(180deg,rgba(0,0,0,.72),transparent);pointer-events:none}
+  #plTop .b{pointer-events:auto;background:rgba(10,12,16,.86);border:1px solid #2a3040;color:#cfd6e2;
+    border-radius:10px;padding:8px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  #load{position:absolute;inset:0;display:grid;place-items:center;z-index:2;background:#05060a;color:#cfd6e2;
+    font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-align:center;padding:20px}
+  #load .bar{width:min(360px,74vw);height:8px;border:1px solid #39404d;background:#0a0c10;margin:14px auto 0;overflow:hidden}
+  #load .fill{height:100%;width:0;background:linear-gradient(90deg,#7e1602,#ff5a2b);transition:width .4s}
+  #load.hide{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><i></i> OPENARENA</div>
+      <div class="chip">WebAssembly · WebGL2</div>
+    </div>
+    <div class="hero">
+      <h1>Quake III Arena<br><span>в браузере</span></h1>
+      <p class="lead">Полная игра, а не демо: арены, боты, все режимы. Движок ioquake3, собранный в WebAssembly, — открывается с этой страницы, ничего не устанавливается.</p>
+      <button class="cta" id="play">▶ Играть <small>Enter Arena</small></button>
+      <div class="meta">
+        <b>полная версия</b><b>боты</b><b>тач-управление</b><b>без установки</b>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section>
+    <h2>Что внутри</h2>
+    <div class="grid">
+      <div class="card"><i></i><h3>Полный набор арен</h3><p>Карты, текстуры, модели и звук OpenArena — свободная замена Quake III Arena под лицензией CC BY-SA 3.0.</p></div>
+      <div class="card"><i></i><h3>Боты и режимы</h3><p>Deathmatch, Team Deathmatch, Tournament — против ботов, без сети и регистрации.</p></div>
+      <div class="card"><i></i><h3>Работает на телефоне</h3><p>Сенсорный стик, кнопки огня, прыжка и смены оружия. Поверните устройство горизонтально.</p></div>
+      <div class="card"><i></i><h3>Один файл движка</h3><p>ioquake3 1.36 → WASM. Рендер на WebGL2, звук через WebAudio, ничего не ставится на устройство.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Управление</h2>
+    <div class="keys">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — движение</div>
+      <div><kbd>Space</kbd> — прыжок</div>
+      <div><kbd>ЛКМ</kbd> — огонь, <kbd>ПКМ</kbd> — прицел</div>
+      <div><kbd>1</kbd>–<kbd>9</kbd> / колесо — оружие</div>
+      <div><kbd>Tab</kbd> — счёт, <kbd>Esc</kbd> — меню</div>
+      <div><kbd>Enter</kbd> — чат / консоль <kbd>~</kbd></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Как это работает</h2>
+    <p class="note">
+      Движок <b>ioquake3</b> (GPLv2) скомпилирован в WebAssembly и запускается целиком на вашем устройстве — это не стриминг.
+      Игровые данные <b>OpenArena</b> подгружаются один раз и остаются в кэше браузера: первый запуск займёт время
+      (около 380 МБ), следующие — быстрые. Всё работает офлайн после первой загрузки.<br><br>
+      Ассеты: <a href="https://openarena.ws/" target="_blank" rel="noopener">OpenArena</a> © id Software / OpenArena Team,
+      лицензия <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.
+      Движок: <a href="https://ioquake3.org/" target="_blank" rel="noopener">ioquake3</a>, GPLv2.
+      Сборка WASM: проект quakesol. Страница и хостинг: Enterprise Core.
+    </p>
+  </section>
+
+  <footer>
+    Неофициальный фан-проект. Quake III Arena — торговая марка id Software; здесь используются только свободные данные OpenArena.
+  </footer>
+</div>
+
+<div id="player">
+  <div id="plTop"><div class="b" id="back">← назад</div><div class="b" id="fs">⛶</div></div>
+  <div id="load">
+    <div>
+      <div style="letter-spacing:.34em;color:#ff5a2b">OPENARENA</div>
+      <div style="margin-top:10px">загрузка движка и ассетов…</div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div id="hint" style="margin-top:10px;color:#6f7787;font-size:11px">первый запуск качает около 380 МБ</div>
+    </div>
+  </div>
+  <iframe id="frame" allow="fullscreen; gamepad; autoplay; clipboard-write" title="OpenArena"></iframe>
+</div>
+
+<script>
+  const player = document.getElementById('player');
+  const frame = document.getElementById('frame');
+  const load = document.getElementById('load');
+  const fill = document.getElementById('fill');
+  const hint = document.getElementById('hint');
+  let timer = null;
+
+  function start() {
+    player.classList.add('on');
+    document.body.style.overflow = 'hidden';
+    if (!frame.src) frame.src = 'ioquake3.html?com_basegame=baseoa&fs_game=baseoa';
+
+    let p = 0;
+    timer = setInterval(() => {
+      p = Math.min(92, p + Math.random() * 7);
+      fill.style.width = p + '%';
+      if (p > 60) hint.textContent = 'распаковка арен и текстур…';
+    }, 600);
+
+    frame.addEventListener('load', () => {
+      clearInterval(timer);
+      fill.style.width = '100%';
+      setTimeout(() => load.classList.add('hide'), 400);
+    });
+  }
+
+  document.getElementById('play').addEventListener('click', start);
+  document.getElementById('back').addEventListener('click', () => {
+    player.classList.remove('on');
+    document.body.style.overflow = '';
+  });
+  document.getElementById('fs').addEventListener('click', () => {
+    const el = player;
+    if (!document.fullscreenElement) el.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  });
+</script>
+</body>
+</html>
