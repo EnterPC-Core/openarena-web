@@ -8,6 +8,13 @@ canvas { max-width: 100%; max-height: 100%; min-width: 100%; min-height: 100%; o
 #touchui { position: fixed; inset: 0; z-index: 20; touch-action: none; user-select: none;
   -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 #touchui[hidden] { display: none; }
+#thint { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  z-index: 21; font: 600 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.72);
+  background: rgba(6,8,12,.55); border: 1px solid rgba(255,255,255,.12); border-radius: 999px;
+  padding: 8px 14px; pointer-events: none; transition: opacity .6s; white-space: nowrap; }
+#thint[hidden] { display: none; }
+#thint.gone { opacity: 0; }
 #tstick { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px;
   border: 2px solid rgba(255, 60, 40, .5); border-radius: 50%;
   background: radial-gradient(circle, rgba(255,40,20,.10), rgba(0,0,0,.28));
@@ -56,6 +63,7 @@ canvas { max-width: 100%; max-height: 100%; min-width: 100%; min-height: 100%; o
   <div class=tbtn id=tjump>JUMP</div>
   <div class=tbtn id=tweap>WPN</div>
 </div>
+<div id=thint hidden>◀ движение · обзор ▶</div>
 
 <div id=q3events style="position:fixed;top:8px;right:8px;max-width:340px;max-height:45%;overflow-y:auto;background:rgba(0,0,0,.7);color:#7fff7f;font:11px monospace;padding:6px;z-index:10;pointer-events:none;white-space:pre-wrap;"></div>
 
@@ -146,6 +154,33 @@ if (Q3_EMBEDDED) document.getElementById('q3events').style.display = 'none';
                 buttonScale: 1, leftHanded: false };
   const RADIUS = () => cfg.radius;
   let moveId = null, lookId = null, baseX = 0, baseY = 0, lastX = 0, lastY = 0;
+
+  // Ghost stick: a dim base in the lower-left corner shows where movement lives
+  // before the first touch; it moves under the finger once the player touches.
+  const ghost = () => {
+    const x = Math.min(innerWidth * 0.5, Math.max(88, innerWidth * 0.16));
+    const y = innerHeight - Math.max(104, innerHeight * 0.14);
+    stick.style.left = `${x}px`;
+    stick.style.top = `${y}px`;
+    stick.style.opacity = 0.16;
+  };
+  ghost();
+  addEventListener('resize', () => { if (moveId === null) ghost(); });
+
+  const hint = document.getElementById('thint');
+  hint.hidden = false;
+  const hideHint = () => hint.classList.add('gone');
+  setTimeout(hideHint, 9000);
+
+  // Fullscreen + landscape: Android Chrome allows both from a user gesture.
+  // Inside an iframe the parent asks first, so failures here are harmless.
+  let fsAsked = false;
+  const goBig = () => {
+    if (fsAsked) return;
+    fsAsked = true;
+    try { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch (e) {}
+    try { screen.orientation?.lock?.('landscape'); } catch (e) {}
+  };
   let tapX = 0, tapY = 0, tapAt = 0;
   const buttons = new Map(); // touch identifier -> element
 
@@ -162,9 +197,9 @@ if (Q3_EMBEDDED) document.getElementById('q3events').style.display = 'none';
   };
   const releaseStick = () => {
     moveId = null;
-    stick.style.opacity = 0;
     thumb.style.transform = '';
     ['forward', 'back', 'left', 'right'].forEach((k) => setKey(k, false));
+    ghost();
   };
 
   const pressButton = (el, on) => {
@@ -390,22 +425,26 @@ window.Q3Console = (cmd) =>
 
 // Rotating the device changes the window shape but not the renderer's, so
 // rebuild it at the new size. Debounced, because iOS fires resize repeatedly
-// through the rotation animation.
+// through the rotation animation and every vid_restart blanks the screen.
 (() => {
     let lastW = viewW, lastH = viewH, timer = null;
-    addEventListener('resize', () => {
+    const sync = () => {
         clearTimeout(timer);
         timer = setTimeout(() => {
-            const w = Math.max(320, Math.round(window.innerWidth));
-            const h = Math.max(240, Math.round(window.innerHeight));
-            if (Math.abs(w - lastW) < 24 && Math.abs(h - lastH) < 24) return;
+            const w = Math.max(320, Math.round(window.visualViewport?.width || window.innerWidth));
+            const h = Math.max(240, Math.round(window.visualViewport?.height || window.innerHeight));
+            if (Math.abs(w - lastW) < 8 && Math.abs(h - lastH) < 8) return;
             lastW = w; lastH = h;
             try {
                 window.Q3Console(`r_customwidth ${w}`);
                 window.Q3Console(`r_customheight ${h}`);
                 window.Q3Console('vid_restart');
             } catch (e) { /* engine not up yet */ }
-        }, 350);
-    });
+        }, 500);
+    };
+    addEventListener('resize', sync);
+    addEventListener('orientationchange', sync);
+    screen.orientation?.addEventListener?.('change', sync);
+    window.visualViewport?.addEventListener?.('resize', sync);
 })();
 </script>

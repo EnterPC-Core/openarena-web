@@ -3,143 +3,223 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OpenArena — Quake III в браузере</title>
-<meta name="description" content="Полная OpenArena (Quake III Arena) в браузере: карты, боты, все режимы. WebAssembly + WebGL2, без установки.">
+<title>OpenArena — арена в браузере</title>
+<meta name="description" content="OpenArena в браузере: полная игра, арены, боты, все режимы. Без установки.">
 <style>
   :root{
-    --bg:#07080b; --panel:#0e1015; --line:#1e222b; --txt:#e7ebf1; --dim:#8b93a1;
-    --acc:#ff5a2b; --acc2:#ffb347; --ok:#5ad18e;
+    --ink:#07080a; --steel:#0e1116; --steel2:#12161d; --edge:#252c36;
+    --fire:#ff4a17; --fire2:#ffa23a; --bone:#e9e3d6; --dim:#8a919c;
+    --hazard:repeating-linear-gradient(135deg,#ffb02e 0 12px,#0a0b0d 12px 24px);
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--txt);
-    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    -webkit-font-smoothing:antialiased}
-  a{color:inherit}
-  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+  html,body{margin:0;background:var(--ink);color:var(--bone);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+    background:
+      radial-gradient(120% 70% at 50% -10%,rgba(255,74,23,.20),transparent 62%),
+      radial-gradient(90% 60% at 90% 10%,rgba(255,162,58,.07),transparent 60%),
+      linear-gradient(180deg,#0a0c10,#07080a 60%)}
+  body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.16;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.09) 0 1px,transparent 1px 3px)}
+  .wrap{position:relative;z-index:1;max-width:1060px;margin:0 auto;padding:0 18px}
+
+  /* ---------- top ---------- */
+  .hazard{height:6px;background:var(--hazard);opacity:.85}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 10px}
+  .mark{display:flex;align-items:baseline;gap:9px}
+  .mark b{font:900 15px/1 "Arial Black",Impact,sans-serif;letter-spacing:.30em;
+    text-transform:uppercase;color:#fff;text-shadow:0 0 22px rgba(255,74,23,.55)}
+  .mark span{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.22em;color:var(--fire)}
+  .chip{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--dim);border:1px solid var(--edge);padding:7px 10px;background:#0b0e13;
+    clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+
   /* ---------- hero ---------- */
-  header{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
-  header::before{content:"";position:absolute;inset:-40% -20% auto -20%;height:520px;
-    background:radial-gradient(60% 60% at 50% 0%,rgba(255,90,43,.28),transparent 70%);pointer-events:none}
-  .top{display:flex;align-items:center;justify-content:space-between;padding:18px 0;position:relative}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.22em;font-size:13px}
-  .brand i{display:block;width:10px;height:10px;background:var(--acc);border-radius:2px;
-    box-shadow:0 0 18px var(--acc)}
-  .chip{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
-    border:1px solid var(--line);border-radius:99px;padding:5px 10px}
-  .hero{position:relative;padding:34px 0 46px}
-  h1{font-size:clamp(34px,9vw,64px);line-height:1.02;margin:0 0 14px;letter-spacing:-.02em;font-weight:850}
-  h1 span{background:linear-gradient(92deg,var(--acc),var(--acc2));-webkit-background-clip:text;
-    background-clip:text;color:transparent}
-  .lead{color:var(--dim);font-size:clamp(15px,4.2vw,19px);max-width:56ch;margin:0 0 26px}
-  .cta{display:inline-flex;align-items:center;gap:12px;background:linear-gradient(180deg,#ff6a3d,#e8410f);
-    color:#fff;border:0;border-radius:14px;padding:16px 26px;font-size:17px;font-weight:750;
-    letter-spacing:.02em;cursor:pointer;box-shadow:0 12px 30px rgba(255,74,32,.32);text-decoration:none}
-  .cta:active{transform:translateY(1px)}
-  .cta small{font-weight:500;opacity:.8;font-size:12px}
-  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-  .meta b{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;
-    color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#0b0d12}
-  /* ---------- sections ---------- */
-  section{padding:38px 0;border-bottom:1px solid var(--line)}
-  h2{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:0 0 18px;font-weight:700}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-  .card{background:linear-gradient(180deg,#0f1218,#0b0d12);border:1px solid var(--line);
-    border-radius:14px;padding:16px 16px 15px}
-  .card h3{margin:0 0 6px;font-size:15px}
-  .card p{margin:0;color:var(--dim);font-size:13.5px}
-  .card i{display:inline-block;width:26px;height:26px;border-radius:8px;margin-bottom:10px;
-    background:radial-gradient(circle at 30% 30%,rgba(255,90,43,.9),rgba(255,90,43,.15))}
-  .keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-  kbd{display:inline-block;min-width:26px;text-align:center;background:#141821;border:1px solid #262b36;
-    border-bottom-width:2px;border-radius:6px;padding:3px 7px;font:600 12px/1.4 ui-monospace,Menlo,monospace}
-  .note{color:var(--dim);font-size:13px;line-height:1.7}
-  .note b{color:var(--txt);font-weight:600}
-  footer{padding:26px 0 40px;color:#6b7280;font-size:12.5px}
-  footer a{color:#9aa4b2;text-decoration:none;border-bottom:1px dotted #3a4150}
+  .hero{padding:26px 0 44px;text-align:left}
+  .kicker{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.34em;text-transform:uppercase;
+    color:var(--fire);margin:0 0 14px}
+  h1{margin:0 0 6px;font:900 clamp(44px,13vw,104px)/.88 "Arial Black",Impact,sans-serif;
+    letter-spacing:-.02em;text-transform:uppercase;color:#fff;
+    text-shadow:0 0 40px rgba(255,74,23,.35),0 6px 0 rgba(0,0,0,.55)}
+  h1 em{display:block;font-style:normal;
+    background:linear-gradient(180deg,#ffb347,#ff4a17 62%,#a8200a);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 24px rgba(255,74,23,.35))}
+  .sub{max-width:44ch;color:#b9b2a4;font-size:clamp(14px,4vw,17px);margin:16px 0 26px}
+  .sub b{color:#fff;font-weight:700}
+
+  .btn{position:relative;display:inline-flex;align-items:center;gap:14px;cursor:pointer;
+    font:800 17px/1 "Arial Black",Impact,sans-serif;letter-spacing:.16em;text-transform:uppercase;
+    color:#120803;text-decoration:none;border:0;padding:19px 30px 18px;
+    background:linear-gradient(180deg,#ffc24d,#ff7a20 42%,#e23c0d);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.35),
+      0 14px 34px rgba(255,74,23,.32),0 0 0 2px #2a1207;
+    clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+    transition:transform .12s ease, filter .12s}
+  .btn:hover{filter:brightness(1.06)}
+  .btn:active{transform:translateY(2px)}
+  .btn i{font-style:normal;font-size:13px;opacity:.75;letter-spacing:.1em}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .meta b{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;
+    color:#cfc8ba;background:#0c0f14;border:1px solid var(--edge);padding:8px 10px;
+    clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
+
+  /* ---------- panels ---------- */
+  section{padding:34px 0;border-top:1px solid #191d24}
+  h2{font:800 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--fire);margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--edge),transparent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .panel{position:relative;background:linear-gradient(180deg,var(--steel2),#0a0d11);
+    border:1px solid var(--edge);padding:18px 16px 16px;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+  .panel::before{content:"";position:absolute;left:0;top:0;width:38px;height:2px;background:var(--fire);
+    box-shadow:0 0 14px var(--fire)}
+  .panel h3{margin:0 0 7px;font:800 15px/1.25 "Arial Black",Impact,sans-serif;letter-spacing:.02em;
+    text-transform:uppercase;color:#fff}
+  .panel p{margin:0;color:#9aa1ac;font-size:13.5px;line-height:1.6}
+  .ico{width:30px;height:30px;margin-bottom:12px;display:block;color:var(--fire)}
+
+  .rows{display:grid;gap:10px}
+  .row{display:flex;align-items:center;gap:14px;background:#0b0e13;border:1px solid var(--edge);
+    padding:12px 14px}
+  .row .k{display:flex;gap:5px;flex:0 0 auto}
+  .row .v{color:#a7aeb9;font-size:13.5px}
+  kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;
+    background:linear-gradient(180deg,#1b212a,#0f1318);border:1px solid #303845;border-bottom-width:3px;
+    font:700 11px/1 ui-monospace,Menlo,monospace;color:#e6e0d4}
+
+  .note{color:#98a0ab;font-size:13.5px;line-height:1.75;max-width:70ch}
+  .note b{color:#fff}
+  .note .mb{color:var(--fire)}
+
+  footer{padding:26px 0 44px;border-top:1px solid #191d24;color:#5f6672;font-size:12px;line-height:1.7}
+  footer a{color:#8f97a3;text-decoration:none;border-bottom:1px dotted #333a45}
+
   /* ---------- player ---------- */
-  #player{position:fixed;inset:0;background:#000;z-index:100;display:none}
+  #player{position:fixed;inset:0;height:100dvh;background:#000;z-index:100;display:none;
+    overscroll-behavior:none;touch-action:none}
   #player.on{display:block}
-  #player iframe{width:100%;height:100%;border:0;display:block}
+  #player iframe{width:100%;height:100%;border:0;display:block;background:#000}
   #plTop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
-    align-items:center;padding:10px 12px;z-index:3;
-    background:linear-gradient(180deg,rgba(0,0,0,.72),transparent);pointer-events:none}
-  #plTop .b{pointer-events:auto;background:rgba(10,12,16,.86);border:1px solid #2a3040;color:#cfd6e2;
-    border-radius:10px;padding:8px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+    align-items:center;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+      10px calc(12px + env(safe-area-inset-left));z-index:3;
+    background:linear-gradient(180deg,rgba(0,0,0,.72),transparent);pointer-events:none;
+    transition:opacity .5s}
+  #plTop.dim{opacity:.18}
+  #plTop .b{pointer-events:auto;background:rgba(8,10,13,.85);border:1px solid #2c333d;color:#d5dbd3;
+    padding:9px 13px;font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;
+    cursor:pointer;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+  #rotate{position:absolute;inset:0;display:none;place-items:center;z-index:4;pointer-events:none;
+    background:rgba(3,4,7,.78);text-align:center;padding:24px;
+    font:700 13px/1.8 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#cfd6e2}
+  #player.on.portrait #rotate{display:grid}
   #load{position:absolute;inset:0;display:grid;place-items:center;z-index:2;background:#05060a;color:#cfd6e2;
-    font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-align:center;padding:20px}
-  #load .bar{width:min(360px,74vw);height:8px;border:1px solid #39404d;background:#0a0c10;margin:14px auto 0;overflow:hidden}
-  #load .fill{height:100%;width:0;background:linear-gradient(90deg,#7e1602,#ff5a2b);transition:width .4s}
+    font:12px/1.8 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-align:center;padding:20px}
+  #load .t{color:var(--fire);letter-spacing:.4em;text-transform:uppercase;font-weight:700}
+  #load .bar{width:min(360px,76vw);height:10px;border:1px solid #3a424e;background:#0a0c10;margin:16px auto 0;
+    position:relative;overflow:hidden}
+  #load .fill{height:100%;width:0;background:linear-gradient(90deg,#7e1602,#ff5a2b);
+    box-shadow:0 0 16px rgba(255,90,43,.7);transition:width .35s}
   #load.hide{display:none}
 </style>
 </head>
 <body>
-
-<header>
-  <div class="wrap">
-    <div class="top">
-      <div class="brand"><i></i> OPENARENA</div>
-      <div class="chip">WebAssembly · WebGL2</div>
-    </div>
-    <div class="hero">
-      <h1>Quake III Arena<br><span>в браузере</span></h1>
-      <p class="lead">Полная игра, а не демо: арены, боты, все режимы. Движок ioquake3, собранный в WebAssembly, — открывается с этой страницы, ничего не устанавливается.</p>
-      <button class="cta" id="play">▶ Играть <small>Enter Arena</small></button>
-      <div class="meta">
-        <b>полная версия</b><b>боты</b><b>тач-управление</b><b>без установки</b>
-      </div>
-    </div>
+<div class="hazard"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="mark"><b>Open Arena</b><span>0.8.8</span></div>
+    <div class="chip">wasm · webgl2</div>
   </div>
-</header>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <p class="kicker">deathmatch · team deathmatch · tournament</p>
+    <h1>Open<em>Arena</em></h1>
+    <p class="sub">Полная <b>Quake III</b> в браузере: арены, боты, все режимы и всё оружие. Открывается с этой страницы — ставить нечего.</p>
+    <button class="btn" id="play">Играть <i>enter arena</i></button>
+    <div class="meta"><b>полная версия</b><b>боты</b><b>тач-управление</b><b>без установки</b></div>
+  </div>
+</div>
 
 <div class="wrap">
   <section>
-    <h2>Что внутри</h2>
+    <h2>арсенал</h2>
     <div class="grid">
-      <div class="card"><i></i><h3>Полный набор арен</h3><p>Карты, текстуры, модели и звук OpenArena — свободная замена Quake III Arena под лицензией CC BY-SA 3.0.</p></div>
-      <div class="card"><i></i><h3>Боты и режимы</h3><p>Deathmatch, Team Deathmatch, Tournament — против ботов, без сети и регистрации.</p></div>
-      <div class="card"><i></i><h3>Работает на телефоне</h3><p>Сенсорный стик, кнопки огня, прыжка и смены оружия. Поверните устройство горизонтально.</p></div>
-      <div class="card"><i></i><h3>Один файл движка</h3><p>ioquake3 1.36 → WASM. Рендер на WebGL2, звук через WebAudio, ничего не ставится на устройство.</p></div>
+      <div class="panel">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+        </svg>
+        <h3>Арены</h3>
+        <p>Карты, текстуры, модели и звук — полный набор OpenArena, свободная замена Quake III Arena.</p>
+      </div>
+      <div class="panel">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M5 9a7 7 0 0 1 14 0v6a3 3 0 0 1-3 3h-1l-2-3h-2l-2 3H8a3 3 0 0 1-3-3z"/>
+          <circle cx="9.5" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.5" cy="11" r="1.3" fill="currentColor" stroke="none"/>
+          <path d="M6 19v2M18 19v2"/>
+        </svg>
+        <h3>Боты</h3>
+        <p>Смертельный матч, командный бой и турнир против ботов — без сети, аккаунтов и ожидания.</p>
+      </div>
+      <div class="panel">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M3 14h11l3-2h4v4h-4l-3 2H8l-3 2H3z"/><path d="M7 14v4"/><circle cx="17" cy="13" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+        <h3>Оружие</h3>
+        <p>От дробовика до рельсы: десять стволов, броня, аптечки, прыжки с ракетой — всё как в оригинале.</p>
+      </div>
+      <div class="panel">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5h4"/>
+          <circle cx="9.4" cy="14.5" r="2.2"/><circle cx="15.6" cy="16.4" r="1.7"/>
+        </svg>
+        <h3>Телефон</h3>
+        <p>Стик слева, обзор свайпом, кнопки огня и прыжка. Поверните устройство — картинка развернётся на весь экран.</p>
+      </div>
     </div>
   </section>
 
   <section>
-    <h2>Управление</h2>
-    <div class="keys">
-      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — движение</div>
-      <div><kbd>Space</kbd> — прыжок</div>
-      <div><kbd>ЛКМ</kbd> — огонь, <kbd>ПКМ</kbd> — прицел</div>
-      <div><kbd>1</kbd>–<kbd>9</kbd> / колесо — оружие</div>
-      <div><kbd>Tab</kbd> — счёт, <kbd>Esc</kbd> — меню</div>
-      <div><kbd>Enter</kbd> — чат / консоль <kbd>~</kbd></div>
+    <h2>управление</h2>
+    <div class="rows">
+      <div class="row"><div class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div class="v">движение</div></div>
+      <div class="row"><div class="k"><kbd>Space</kbd></div><div class="v">прыжок · удерживайте для распрыжки</div></div>
+      <div class="row"><div class="k"><kbd>ЛКМ</kbd><kbd>ПКМ</kbd></div><div class="v">огонь · прицел (у снайперки)</div></div>
+      <div class="row"><div class="k"><kbd>1</kbd><kbd>…</kbd><kbd>9</kbd><kbd>⇅</kbd></div><div class="v">выбор оружия</div></div>
+      <div class="row"><div class="k"><kbd>Tab</kbd><kbd>Esc</kbd></div><div class="v">счёт · меню</div></div>
+      <div class="row"><div class="k"><kbd>тап</kbd></div><div class="v">на телефоне — клик по меню, левая половина экрана — стик, правая — обзор</div></div>
     </div>
   </section>
 
   <section>
-    <h2>Как это работает</h2>
+    <h2>загрузка</h2>
     <p class="note">
-      Движок <b>ioquake3</b> (GPLv2) скомпилирован в WebAssembly и запускается целиком на вашем устройстве — это не стриминг.
-      Игровые данные <b>OpenArena</b> подгружаются один раз и остаются в кэше браузера: первый запуск займёт время
-      (около 380 МБ), следующие — быстрые. Всё работает офлайн после первой загрузки.<br><br>
-      Ассеты: <a href="https://openarena.ws/" target="_blank" rel="noopener">OpenArena</a> © id Software / OpenArena Team,
-      лицензия <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.
-      Движок: <a href="https://ioquake3.org/" target="_blank" rel="noopener">ioquake3</a>, GPLv2.
-      Сборка WASM: проект quakesol. Страница и хостинг: Enterprise Core.
+      Игра работает целиком на вашем устройстве: данные арен приходят один раз (<span class="mb">≈363 МБ</span>)
+      и дальше берутся из кэша браузера. Первый запуск — самый долгий, на медленной сети это несколько минут;
+      после этого арена открывается сразу.<br><br>
+      Что нужно: браузер с поддержкой WebAssembly и WebGL2, около 400 МБ свободного кэша, звук по желанию.
     </p>
   </section>
 
   <footer>
-    Неофициальный фан-проект. Quake III Arena — торговая марка id Software; здесь используются только свободные данные OpenArena.
+    Неофициальный фан-проект. Quake III Arena — торговая марка id Software.<br>
+    Данные: <a href="https://openarena.ws/" target="_blank" rel="noopener">OpenArena</a>, CC BY-SA 3.0.
+    Движок: <a href="https://ioquake3.org/" target="_blank" rel="noopener">ioquake3</a>, GPLv2.
   </footer>
 </div>
 
 <div id="player">
   <div id="plTop"><div class="b" id="back">← назад</div><div class="b" id="fs">⛶</div></div>
+  <div id="rotate">переверните телефон<br>горизонтально</div>
   <div id="load">
     <div>
-      <div style="letter-spacing:.34em;color:#ff5a2b">OPENARENA</div>
-      <div style="margin-top:10px">загрузка движка и ассетов…</div>
+      <div class="t">Loading Arena</div>
+      <div style="margin-top:10px" id="loadMsg">подключение к арене…</div>
       <div class="bar"><div class="fill" id="fill"></div></div>
-      <div id="hint" style="margin-top:10px;color:#6f7787;font-size:11px">первый запуск качает около 380 МБ</div>
+      <div id="hint" style="margin-top:10px;color:#6f7787;font-size:11px">первый запуск ≈363 МБ, дальше из кэша</div>
     </div>
   </div>
   <iframe id="frame" allow="fullscreen; gamepad; autoplay; clipboard-write" title="OpenArena"></iframe>
@@ -151,10 +231,32 @@
   const load = document.getElementById('load');
   const fill = document.getElementById('fill');
   const hint = document.getElementById('hint');
-  let timer = null;
+  const bar = document.getElementById('plTop');
+  let timer = null, barTimer = null;
+
+  async function goBig() {
+    try { if (!document.fullscreenElement) await player.requestFullscreen?.({ navigationUI: 'hide' }); } catch (e) {}
+    try { await screen.orientation?.lock?.('landscape'); } catch (e) {}
+  }
+
+  function syncOrientation() {
+    player.classList.toggle('portrait', window.innerHeight > window.innerWidth);
+  }
+  addEventListener('resize', syncOrientation);
+  addEventListener('orientationchange', syncOrientation);
+  screen.orientation?.addEventListener?.('change', syncOrientation);
+
+  function showBar() {
+    bar.classList.remove('dim');
+    clearTimeout(barTimer);
+    barTimer = setTimeout(() => bar.classList.add('dim'), 4000);
+  }
 
   function start() {
+    goBig();
     player.classList.add('on');
+    syncOrientation();
+    showBar();
     document.body.style.overflow = 'hidden';
     if (!frame.src) frame.src = 'ioquake3.html?com_basegame=baseoa&fs_game=baseoa';
 
@@ -162,7 +264,6 @@
     timer = setInterval(() => {
       p = Math.min(92, p + Math.random() * 7);
       fill.style.width = p + '%';
-      if (p > 60) hint.textContent = 'распаковка арен и текстур…';
     }, 600);
 
     frame.addEventListener('load', () => {
@@ -173,14 +274,17 @@
   }
 
   document.getElementById('play').addEventListener('click', start);
+  player.addEventListener('pointerdown', showBar, { passive: true });
+  addEventListener('fullscreenchange', () => { syncOrientation(); showBar(); });
   document.getElementById('back').addEventListener('click', () => {
     player.classList.remove('on');
     document.body.style.overflow = '';
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    try { screen.orientation?.unlock?.(); } catch (e) {}
   });
   document.getElementById('fs').addEventListener('click', () => {
-    const el = player;
-    if (!document.fullscreenElement) el.requestFullscreen?.();
-    else document.exitFullscreen?.();
+    if (!document.fullscreenElement) goBig();
+    else { document.exitFullscreen?.(); try { screen.orientation?.unlock?.(); } catch (e) {} }
   });
 </script>
 </body>
