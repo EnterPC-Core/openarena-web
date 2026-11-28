@@ -35,6 +35,12 @@ python3 -m http.server 8080
 
 Открывать через `file://` нельзя — WebAssembly и fetch требуют HTTP.
 
+## Качество
+
+- Рендер идёт в разрешении устройства (devicePixelRatio, до 2×), а не в CSS-пикселях — картинка резкая на телефонах.
+- По умолчанию: `r_picmip 0`, анизотропная фильтрация, `r_subdivisions 1`, тени, MSAA-контекст WebGL.
+- Кнопка **FAST** в плеере переключает режим экономии (`?q=fast`: 1×, `r_picmip 2`, без теней и сглаживания).
+
 ## Лицензии и атрибуция
 
 - **ioquake3** — GPLv2, © id Software / ioquake3 contributors.

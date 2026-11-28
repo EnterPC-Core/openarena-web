@@ -212,7 +212,13 @@
 </div>
 
 <div id="player">
-  <div id="plTop"><div class="b" id="back">← назад</div><div class="b" id="fs">⛶</div></div>
+  <div id="plTop">
+    <div class="b" id="back">← назад</div>
+    <div style="display:flex;gap:8px">
+      <div class="b" id="q">HD</div>
+      <div class="b" id="fs">⛶</div>
+    </div>
+  </div>
   <div id="rotate">переверните телефон<br>горизонтально</div>
   <div id="load">
     <div>
@@ -233,6 +239,20 @@
   const hint = document.getElementById('hint');
   const bar = document.getElementById('plTop');
   let timer = null, barTimer = null;
+  let fastMode = localStorage.getItem('oa_fast') === '1';
+
+  const qBtn = document.getElementById('q');
+  const paintQ = () => { qBtn.textContent = fastMode ? 'FAST' : 'HD'; };
+  const gameSrc = () => 'ioquake3.html?com_basegame=baseoa&fs_game=baseoa' + (fastMode ? '&q=fast' : '');
+  paintQ();
+
+  qBtn.addEventListener('click', () => {
+    fastMode = !fastMode;
+    localStorage.setItem('oa_fast', fastMode ? '1' : '0');
+    paintQ();
+    load.classList.remove('hide');
+    frame.src = gameSrc();
+  });
 
   async function goBig() {
     try { if (!document.fullscreenElement) await player.requestFullscreen?.({ navigationUI: 'hide' }); } catch (e) {}
@@ -258,7 +278,7 @@
     syncOrientation();
     showBar();
     document.body.style.overflow = 'hidden';
-    if (!frame.src) frame.src = 'ioquake3.html?com_basegame=baseoa&fs_game=baseoa';
+    if (!frame.src) frame.src = gameSrc();
 
     let p = 0;
     timer = setInterval(() => {

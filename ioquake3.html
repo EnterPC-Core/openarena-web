@@ -149,11 +149,33 @@ if (Q3_EMBEDDED) document.getElementById('q3events').style.display = 'none';
     bubbles: true, cancelable: true,
   }));
 
+  // A tap has to move the engine's cursor first: the menu highlights and clicks
+  // whatever the cursor is over, and a bare mousedown without a preceding
+  // mousemove leaves it pointing at the last position.
+  // A tap is a plain click at wherever the engine's cursor already is: Q3 runs
+  // the mouse in relative mode, so it ignores absolute coordinates and only
+  // follows movement deltas. Drag moves the cursor, tap clicks.
+  const tapClick = () => {
+    mouseBtn(true);
+    setTimeout(() => mouseBtn(false), 70);
+  };
+  const clickAt = (x, y) => {
+    mouseX = x; mouseY = y;
+    canvas.dispatchEvent(new MouseEvent('mousemove', {
+      clientX: x, clientY: y, movementX: 0, movementY: 0, bubbles: true, cancelable: true,
+    }));
+    setTimeout(() => {
+      mouseBtn(true);
+      setTimeout(() => mouseBtn(false), 70);
+    }, 40);
+  };
+
   // Tunable from the lobby's control settings (see Q3Touch.apply below).
   const cfg = { radius: 58, deadzone: 0.28, lookScale: 1.4, invertY: false,
                 buttonScale: 1, leftHanded: false };
   const RADIUS = () => cfg.radius;
   let moveId = null, lookId = null, baseX = 0, baseY = 0, lastX = 0, lastY = 0;
+  let stickTapAt = 0, stickTapX = 0, stickTapY = 0, stickDragged = false;
 
   // Ghost stick: a dim base in the lower-left corner shows where movement lives
   // before the first touch; it moves under the finger once the player touches.
@@ -219,6 +241,7 @@ if (Q3_EMBEDDED) document.getElementById('q3events').style.display = 'none';
                                         : t.clientX < innerWidth * 0.45;
       if (onStickSide && moveId === null) {
         moveId = t.identifier; baseX = t.clientX; baseY = t.clientY;
+        stickTapAt = performance.now(); stickTapX = t.clientX; stickTapY = t.clientY; stickDragged = false;
         stick.style.left = `${baseX}px`; stick.style.top = `${baseY}px`; stick.style.opacity = 1;
         applyStick(0, 0);
       } else if (lookId === null) {
@@ -231,7 +254,10 @@ if (Q3_EMBEDDED) document.getElementById('q3events').style.display = 'none';
   ui.addEventListener('touchmove', (e) => {
     e.preventDefault();
     for (const t of e.changedTouches) {
-      if (t.identifier === moveId) applyStick(t.clientX - baseX, t.clientY - baseY);
+      if (t.identifier === moveId) {
+        if (Math.hypot(t.clientX - stickTapX, t.clientY - stickTapY) > 14) stickDragged = true;
+        applyStick(t.clientX - baseX, t.clientY - baseY);
+      }
       else if (t.identifier === lookId) {
         look((t.clientX - lastX) * cfg.lookScale,
              (t.clientY - lastY) * cfg.lookScale * (cfg.invertY ? -1 : 1));
@@ -244,12 +270,19 @@ if (Q3_EMBEDDED) document.getElementById('q3events').style.display = 'none';
     e.preventDefault();
     for (const t of e.changedTouches) {
       if (buttons.has(t.identifier)) { pressButton(buttons.get(t.identifier), false); buttons.delete(t.identifier); }
-      else if (t.identifier === moveId) releaseStick();
+      else if (t.identifier === moveId) {
+        // A quick still tap on the movement side is a menu click, not a step:
+        // the arena menu sits in the middle of the screen, right under the thumb.
+        const quickTap = performance.now() - stickTapAt < 280;
+        const stillTap = Math.hypot(t.clientX - stickTapX, t.clientY - stickTapY) < 14;
+        if (quickTap && stillTap && !stickDragged) tapClick();
+        releaseStick();
+      }
       else if (t.identifier === lookId) {
         // a short tap that barely moved is a click, so in-game menus stay usable
         const quick = performance.now() - tapAt < 260;
         const still = Math.hypot(t.clientX - tapX, t.clientY - tapY) < 12;
-        if (quick && still) { mouseX = t.clientX; mouseY = t.clientY; mouseBtn(true); setTimeout(() => mouseBtn(false), 40); }
+        if (quick && still) tapClick();
         lookId = null;
       }
     }
@@ -327,15 +360,31 @@ const fs_game = urlParams.get('fs_game') || '';
 // occupy instead.
 const viewW = Math.max(320, Math.round(window.innerWidth));
 const viewH = Math.max(240, Math.round(window.innerHeight));
+
+// Render at device resolution instead of CSS pixels: on a 2x/3x phone screen the
+// default CSS-sized framebuffer gets upscaled and looks soft. Cap at 2 so the
+// fill rate stays sane on mid-range GPUs.
+const quality = urlParams.get('q') === 'fast' ? 'fast' : 'high';
+const dprCap = quality === 'fast' ? 1 : 2;
+const DPR = Math.min(window.devicePixelRatio || 1, dprCap);
+const renderW = Math.max(320, Math.round(viewW * DPR));
+const renderH = Math.max(240, Math.round(viewH * DPR));
+
+const qualityArgs = quality === 'fast'
+    ? '+set r_picmip 2 +set r_subdivisions 8 +set r_lodCurveError 600 +set cg_shadows 0'
+    : '+set r_picmip 0 +set r_subdivisions 1 +set r_lodCurveError 250 +set r_detailtextures 1 ' +
+      '+set r_ext_texture_filter_anisotropic 1 +set cg_shadows 1';
+
 let generatedArguments = `
     +set sv_pure 0
     +set net_enabled 0
     +set r_mode -1
-    +set r_customwidth ${viewW}
-    +set r_customheight ${viewH}
+    +set r_customwidth ${renderW}
+    +set r_customheight ${renderH}
     +set r_fullscreen 0
     +set cl_voip 0
     +set s_alCapture 0
+    ${qualityArgs}
     +set com_basegame "${com_basegame}"
     +set fs_basegame "${fs_basegame}"
     +set fs_game "${fs_game}"
@@ -353,6 +402,15 @@ const ioquake3 = (await import(enginePath + `ioquake3.js`)).default;
 const modulePromise = ioquake3({
     canvas: canvas,
     arguments: generatedArguments.trim().split(/\s+/),
+    // Ask for an antialiased high-performance context: Q3 has no MSAA of its own.
+    webglContextAttributes: {
+        alpha: false,
+        depth: true,
+        stencil: true,
+        antialias: quality !== 'fast',
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: false,
+    },
     locateFile: (file) => enginePath + file,
     preRun: [async (module) => {
         module.addRunDependency('setup-ioq3-filesystem');
@@ -419,6 +477,16 @@ const modulePromise = ioquake3({
 });
 
 window.Q3Module = await modulePromise;
+// The engine only starts tracking the mouse after the first button event, and a
+// browser cannot produce one without a gesture. Fire a synthetic click once the
+// module is up so the menu cursor is alive from the first tap.
+setTimeout(() => {
+    const hit = (type, buttons) => canvas.dispatchEvent(new MouseEvent(type, {
+        bubbles: true, cancelable: true, button: 0, buttons,
+        clientX: Math.round(innerWidth / 2), clientY: Math.round(innerHeight / 2),
+    }));
+    try { hit('mousedown', 1); setTimeout(() => hit('mouseup', 0), 60); } catch (e) {}
+}, 1500);
 // Queue a console command from the page, e.g. Q3Console('addbot random 1').
 window.Q3Console = (cmd) =>
     window.Q3Module.ccall('Sys_QueueConsoleCommand', null, ['string'], [cmd]);
@@ -431,8 +499,9 @@ window.Q3Console = (cmd) =>
     const sync = () => {
         clearTimeout(timer);
         timer = setTimeout(() => {
-            const w = Math.max(320, Math.round(window.visualViewport?.width || window.innerWidth));
-            const h = Math.max(240, Math.round(window.visualViewport?.height || window.innerHeight));
+            const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
+            const w = Math.max(320, Math.round((window.visualViewport?.width || window.innerWidth) * dpr));
+            const h = Math.max(240, Math.round((window.visualViewport?.height || window.innerHeight) * dpr));
             if (Math.abs(w - lastW) < 8 && Math.abs(h - lastH) < 8) return;
             lastW = w; lastH = h;
             try {
