@@ -1,7 +1,7 @@
 # OpenArena — Quake III Arena в браузере
 
 Полная **OpenArena** (свободная замена Quake III Arena) запускается прямо в браузере:
-движок [ioquake3](https://ioquake3.org/) 1.36 скомпилирован в WebAssembly, рендер — WebGL2,
+движок ioquake3 1.36 скомпилирован в WebAssembly, рендер — WebGL2,
 звук — WebAudio. Ничего не устанавливается: игра целиком работает на устройстве пользователя.
 
 **Играть:** https://enterpc-core.github.io/openarena-web/
@@ -38,8 +38,7 @@ python3 -m http.server 8080
 ## Лицензии и атрибуция
 
 - **ioquake3** — GPLv2, © id Software / ioquake3 contributors.
-- **OpenArena** — данные CC BY-SA 3.0, © id Software / OpenArena Team (<https://openarena.ws/>).
-- Сборка WASM — проект [quakesol](https://github.com/white-roz3/quakesol) (ioquake3 + OpenArena on WASM).
+- **OpenArena** — данные CC BY-SA 3.0, © id Software / OpenArena Team.
 - Тексты лицензий движка и игры лежат внутри pak-файлов (`COPYING`, `CREDITS`).
 
 Quake III Arena — торговая марка id Software. Здесь используются только свободные данные OpenArena;
