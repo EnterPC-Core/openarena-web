@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OpenArena — арена в браузере</title>
-<meta name="description" content="OpenArena в браузере: полная игра, арены, боты, все режимы. Без установки.">
+<title>OpenArena 0.8.8 — свободный арена-шутер в браузере</title>
+<meta name="description" content="OpenArena 0.8.8 в браузере: свободный арена-шутер на движке ioquake3. 72 карты, 9 видов оружия, боты, 8 режимов. Без установки.">
 <style>
   :root{
     --ink:#07080a; --steel:#0e1116; --steel2:#12161d; --edge:#252c36;
@@ -138,7 +138,7 @@
   <div class="hero">
     <p class="kicker">deathmatch · team deathmatch · tournament</p>
     <h1>Open<em>Arena</em></h1>
-    <p class="sub">Полная <b>Quake III</b> в браузере: арены, боты, все режимы и всё оружие. Открывается с этой страницы — ставить нечего.</p>
+    <p class="sub"><b>OpenArena 0.8.8</b> — самостоятельный свободный арена-шутер на движке ioquake3, наследник механики Quake III Arena. Свои карты, оружие и модели. Открывается прямо здесь — ставить нечего.</p>
     <button class="btn" id="play">Играть <i>enter arena</i></button>
     <div class="meta"><b>полная версия</b><b>боты</b><b>тач-управление</b><b>без установки</b></div>
   </div>
@@ -152,8 +152,8 @@
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
           <circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
         </svg>
-        <h3>Арены</h3>
-        <p>Карты, текстуры, модели и звук — полный набор OpenArena, свободная замена Quake III Arena.</p>
+        <h3>72 карты</h3>
+        <p>Все арены OpenArena 0.8.8: deathmatch, командные и CTF-карты, текстуры, звук и музыка.</p>
       </div>
       <div class="panel">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -161,23 +161,23 @@
           <circle cx="9.5" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.5" cy="11" r="1.3" fill="currentColor" stroke="none"/>
           <path d="M6 19v2M18 19v2"/>
         </svg>
-        <h3>Боты</h3>
-        <p>Смертельный матч, командный бой и турнир против ботов — без сети, аккаунтов и ожидания.</p>
+        <h3>Боты и лестница</h3>
+        <p>Восемь режимов и одиночная лестница из 11 тиров: от новичка до кошмара. Без сети и аккаунтов.</p>
       </div>
       <div class="panel">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
           <path d="M3 14h11l3-2h4v4h-4l-3 2H8l-3 2H3z"/><path d="M7 14v4"/><circle cx="17" cy="13" r="1" fill="currentColor" stroke="none"/>
         </svg>
-        <h3>Оружие</h3>
-        <p>От дробовика до рельсы: десять стволов, броня, аптечки, прыжки с ракетой — всё как в оригинале.</p>
+        <h3>9 стволов</h3>
+        <p>Пила, пулемёт, дробовик, гранаты, ракетница, молния, рельса, плазма, BFG — плюс крюк-кошка.</p>
       </div>
       <div class="panel">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
           <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5h4"/>
           <circle cx="9.4" cy="14.5" r="2.2"/><circle cx="15.6" cy="16.4" r="1.7"/>
         </svg>
-        <h3>Телефон</h3>
-        <p>Стик слева, обзор свайпом, кнопки огня и прыжка. Поверните устройство — картинка развернётся на весь экран.</p>
+        <h3>20 моделей</h3>
+        <p>Свои персонажи и скины. Стик слева, обзор свайпом, кнопки огня и прыжка; поворот — на весь экран.</p>
       </div>
     </div>
   </section>
@@ -190,8 +190,22 @@
       <div class="row"><div class="k"><kbd>ЛКМ</kbd><kbd>ПКМ</kbd></div><div class="v">огонь · прицел (у снайперки)</div></div>
       <div class="row"><div class="k"><kbd>1</kbd><kbd>…</kbd><kbd>9</kbd><kbd>⇅</kbd></div><div class="v">выбор оружия</div></div>
       <div class="row"><div class="k"><kbd>Tab</kbd><kbd>Esc</kbd></div><div class="v">счёт · меню</div></div>
-      <div class="row"><div class="k"><kbd>тап</kbd></div><div class="v">на телефоне — клик по меню, левая половина экрана — стик, правая — обзор</div></div>
+      <div class="row"><div class="k"><kbd>тап</kbd></div><div class="v">на телефоне: левая половина — стик, правая — обзор; в меню протяжка двигает курсор, тап — клик</div></div>
     </div>
+  </section>
+
+  <section>
+    <h2>об игре</h2>
+    <p class="note">
+      <b>OpenArena 0.8.8</b> — не мод и не копия данных Quake III Arena, а отдельная свободная игра
+      в жанре арена-шутер. Она выросла из открытого кода id Tech 3 (проект ioquake3, GPLv2), но все карты,
+      модели, оружие, звук и правила собраны сообществом OpenArena и распространяются по лицензии
+      CC BY-SA 3.0 — поэтому играть и делиться сборкой можно легально.<br><br>
+      Это последний релиз игры (2012): 72 карты, 20 моделей персонажей, 9 видов оружия и крюк-кошка,
+      восемь режимов — Deathmatch, Tournament, Team Deathmatch, Capture the Flag, One Flag CTF,
+      Overload, Harvester, Elimination. Сюжетной кампании нет: «одиночная игра» — это лестница матчей
+      с ботами по 11 тирам. Здесь она запускается в браузере через WebAssembly, без установки.
+    </p>
   </section>
 
   <section>
@@ -205,9 +219,9 @@
   </section>
 
   <footer>
-    Неофициальный фан-проект. Quake III Arena — торговая марка id Software.<br>
-    Данные: OpenArena, CC BY-SA 3.0, © id Software / OpenArena Team.<br>
-    Движок: ioquake3, GPLv2.
+    OpenArena 0.8.8 · свободная игра, не связана с id Software.<br>
+    Данные: OpenArena Team, CC BY-SA 3.0. Движок: ioquake3 (id Tech 3), GPLv2.<br>
+    Quake III Arena — торговая марка id Software; файлы Quake III здесь не используются.
   </footer>
 </div>
 

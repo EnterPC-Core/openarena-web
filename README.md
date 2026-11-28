@@ -1,6 +1,8 @@
 # OpenArena — Quake III Arena в браузере
 
-Полная **OpenArena** (свободная замена Quake III Arena) запускается прямо в браузере:
+**OpenArena 0.8.8** — самостоятельный свободный арена-шутер на движке ioquake3 (открытый id Tech 3).
+Это не мод и не копия данных Quake III Arena: карты, модели, оружие и звук сделаны сообществом OpenArena
+и распространяются по CC BY-SA 3.0. Игра запускается прямо в браузере:
 движок ioquake3 1.36 скомпилирован в WebAssembly, рендер — WebGL2,
 звук — WebAudio. Ничего не устанавливается: игра целиком работает на устройстве пользователя.
 
@@ -14,8 +16,12 @@
 | Игровые данные | OpenArena 0.8.8 (`baseoa/*.pk3`, ~380 МБ) | CC BY-SA 3.0 |
 | Страница | лендинг + полноэкранный плеер | — |
 
-Боты, deathmatch / team deathmatch / tournament, все арены, тач-управление на телефоне
-(стик, FIRE, JUMP, WPN). Сетевой игры нет: сборка запускается с `net_enabled 0`, матчи идут локально.
+Содержимое сборки: **72 карты**, **20 моделей** персонажей, **9 видов оружия** и крюк-кошка,
+**8 режимов** (Deathmatch, Tournament, Team Deathmatch, CTF, One Flag CTF, Overload, Harvester, Elimination)
+и одиночная лестница из 11 тиров против ботов. Сюжетной кампании в игре нет.
+
+Тач-управление на телефоне: стик, обзор протяжкой, кнопки FIRE / JUMP / WPN.
+Сетевой игры нет: сборка запускается с `net_enabled 0`, матчи идут локально.
 
 ## Как это работает
 
@@ -44,7 +50,7 @@ python3 -m http.server 8080
 ## Лицензии и атрибуция
 
 - **ioquake3** — GPLv2, © id Software / ioquake3 contributors.
-- **OpenArena** — данные CC BY-SA 3.0, © id Software / OpenArena Team.
+- **OpenArena 0.8.8** — данные CC BY-SA 3.0, © OpenArena Team; игра не связана с id Software.
 - Тексты лицензий движка и игры лежат внутри pak-файлов (`COPYING`, `CREDITS`).
 
 Quake III Arena — торговая марка id Software. Здесь используются только свободные данные OpenArena;
